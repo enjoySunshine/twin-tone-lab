@@ -1,0 +1,36 @@
+{
+  "name": "@jscad/3mf-serializer",
+  "version": "2.1.17",
+  "description": "3MF serializer for JSCAD project",
+  "main": "src/index.js",
+  "scripts": {
+    "coverage": "nyc --reporter=html --reporter=text npm test",
+    "test": "ava --concurrency 3 --verbose --timeout 40000 './tests/*.test.js'"
+  },
+  "contributors": [
+    {
+      "name": "z3dev"
+    }
+  ],
+  "keywords": [
+    "openjscad",
+    "jscad",
+    "export",
+    "serializer",
+    "3mf"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@jscad/array-utils": "2.1.4",
+    "@jscad/modeling": "2.13.0",
+    "fflate": "0.7.3",
+    "onml": "1.2.0"
+  },
+  "devDependencies": {
+    "ava": "3.15.0",
+    "nyc": "15.1.0"
+  }
+}
