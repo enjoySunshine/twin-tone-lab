@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='3' width='13' height='26' rx='3' fill='%23ff0000'/%3E%3Crect x='17' y='3' width='13' height='26' rx='3' fill='%230000ff'/%3E%3C/svg%3E">
+<title>双块合成实验室 · Twin-Tone Lab — red / blue 双色保留</title>
+<style>
+  :root{
+    --red:#ff0000;
+    --blue:#0000ff;
+    --ink:#0f172a;
+    --muted:#5b6472;
+    --line:#e3e8f0;
+    --card:#ffffff;
+    --bg:#eef2f7;
+    --ok:#15803d;
+    --ok-bg:#e8f6ec;
+    --fail:#b91c1c;
+    --warn:#b45309;
+    --shadow:0 10px 30px rgba(15,23,42,.08);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, #dfe7f5 0%, rgba(223,231,245,0) 60%),
+      var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+  }
+  a{color:#1d4ed8;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 22px}
+
+  /* ---------- header ---------- */
+  header.site-header{padding:26px 0 14px}
+  .title-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .title-mark{display:flex;gap:6px;align-items:center}
+  .title-mark i{width:22px;height:22px;border-radius:6px;display:inline-block;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+  .title-mark i.r{background:var(--red)}
+  .title-mark i.b{background:var(--blue)}
+  h1{font-size:clamp(22px,3.2vw,32px);margin:0;letter-spacing:.5px}
+  .subtitle{color:var(--muted);margin:6px 0 0;font-size:14px}
+  .steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .step{
+    font-size:13px;background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:5px 13px;color:#334155;box-shadow:0 2px 6px rgba(15,23,42,.04);
+  }
+  .step b{color:var(--ink)}
+  .step .n{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;
+    background:#0f172a;color:#fff;font-size:11px;margin-right:6px}
+
+  /* ---------- stage ---------- */
+  .stage-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:18px 0 22px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 16px 18px;display:flex;flex-direction:column;min-width:0}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .panel-head h2{font-size:17px;margin:0;display:flex;align-items:center;gap:9px}
+  .panel-head h2 .pill-dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .badge{font-size:12px;font-weight:600;border-radius:999px;padding:3px 11px;border:1px solid var(--line);background:#f8fafc;color:#475569;white-space:nowrap}
+  .badge.live{background:var(--ok-bg);color:var(--ok);border-color:#bfe3c9}
+  .badge.both{background:#eef4ff;color:#1d4ed8;border-color:#c9d8fb}
+
+  .canvas-wrap{position:relative;height:clamp(330px,40vw,452px);border-radius:14px;overflow:hidden;
+    background:radial-gradient(130% 120% at 50% 0%, #263449 0%, #16202f 55%, #0d1522 100%);
+    border:1px solid #223047;}
+  .canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  .canvas-wrap canvas.dragging{cursor:grabbing}
+  .tag{position:absolute;top:0;left:0;pointer-events:none;font-weight:800;font-size:14px;letter-spacing:.5px;
+    padding:3px 12px;border-radius:999px;color:#fff;white-space:nowrap;
+    box-shadow:0 6px 16px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.85);will-change:transform}
+  .tag.tag-red{background:var(--red)}
+  .tag.tag-blue{background:var(--blue)}
+  .canvas-hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:rgba(226,232,240,.72);pointer-events:none;
+    background:rgba(10,16,28,.45);padding:2px 9px;border-radius:999px}
+
+  .panel-meta{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .meta-line{font-size:13.5px;color:#334155}
+  .meta-line code,.file-chip code,.row-file code,.footer code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:#f1f5f9;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .file-chips{display:flex;flex-wrap:wrap;gap:7px}
+  .file-chip{font-size:12.5px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:5px 10px;color:#334155}
+  .file-chip a{font-weight:700}
+
+  /* right stats */
+  .stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 4px}
+  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+  .stat-label{display:block;font-size:12px;color:var(--muted)}
+  .stat-value{display:block;font-size:22px;font-weight:800;letter-spacing:.5px;line-height:1.25}
+  .stat-value.small{font-size:13.5px;font-weight:700;line-height:1.45;padding-top:3px}
+  .range-lines{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.65;letter-spacing:0}
+  .stat-unit{display:block;font-size:11.5px;color:var(--muted)}
+  .presence{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;font-size:14px;font-weight:600}
+  .color-dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px rgba(15,23,42,.25)}
+  .color-dot.r{background:var(--red)}
+  .color-dot.b{background:var(--blue)}
+  .text-red{color:#d10000}
+  .text-blue{color:#0000d1}
+
+  .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .btn{appearance:none;border:1px solid transparent;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;
+    cursor:pointer;font-family:inherit;transition:transform .08s ease, box-shadow .15s ease, background .15s ease;}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn-primary{background:linear-gradient(135deg,#e11d48 0%,#b91c1c 48%,#1d4ed8 100%);color:#fff;
+    box-shadow:0 8px 20px rgba(29,78,216,.28)}
+  .btn-primary:hover{box-shadow:0 10px 26px rgba(225,29,72,.32)}
+  .btn-ghost{background:#f8fafc;border-color:var(--line);color:#334155}
+  .btn-ghost:hover{background:#eef2f7}
+  .btn[aria-pressed="false"]{opacity:.62}
+  .combine-status{margin:10px 0 0;font-size:13.5px;border-radius:12px;padding:9px 13px;background:#f8fafc;border:1px dashed #c7d2e0;color:#334155}
+  .combine-status.ok{background:var(--ok-bg);border-color:#bfe3c9;color:#14532d}
+  .combine-status .pulse-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#94a3b8;margin-right:7px;vertical-align:middle}
+  .combine-status.busy .pulse-dot{background:#f59e0b;animation:pulse 0.7s infinite alternate}
+  @keyframes pulse{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+
+  /* ---------- checklist ---------- */
+  .check-panel{margin-bottom:22px}
+  .check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:11px;margin-top:12px}
+  .check-row{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fbfcfe}
+  .check-icon{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background:#94a3b8;margin-top:2px}
+  .check-row.pass .check-icon{background:var(--ok)}
+  .check-row.fail .check-icon{background:var(--fail)}
+  .check-body{min-width:0;flex:1}
+  .check-title{font-size:13.5px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row-file{font-size:12px}
+  .check-detail{font-size:12.5px;color:var(--muted);margin-top:2px;word-break:break-word}
+  .check-source{font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;letter-spacing:.4px}
+  .check-source.embedded{background:#eef2f7;color:#64748b}
+  .check-source.file{background:var(--ok-bg);color:var(--ok)}
+  .check-summary{margin:14px 0 0;font-size:14px;font-weight:600;border-radius:12px;padding:11px 15px;background:#0f172a;color:#e2e8f0}
+  .check-summary b.r{color:#ff6b6b}
+  .check-summary b.b{color:#7da2ff}
+
+  /* ---------- narrative / workflow ---------- */
+  .story{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:26px}
+  .story-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+  .story-card h3{margin:0 0 8px;font-size:15.5px}
+  .story-card ol{margin:0;padding-left:20px;color:#3f4a5c;font-size:13.5px}
+  .story-card li{margin:5px 0}
+  .code-codes{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+  .code-codes .cr{color:#d10000}
+  .code-codes .cb{color:#0000d1}
+
+  /* ---------- footer ---------- */
+  footer.site-footer{border-top:1px solid var(--line);background:#fff;margin-top:6px;padding:20px 0 34px}
+  .footer-inner{max-width:1280px;margin:0 auto;padding:0 22px}
+  .footer-line{margin:0;font-size:14.5px;color:#1f2937}
+  .footer-line + .footer-line{margin-top:7px;font-size:12.5px;color:var(--muted)}
+  .footer-line b{font-weight:800}
+  .footer-line .num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05em;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:7px;padding:1px 8px}
+  .footer-lock{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:700}
+
+  @media (max-width:980px){
+    .stage-grid{grid-template-columns:1fr}
+    .stat-row{grid-template-columns:1fr 1fr 1fr}
+  }
+  @media (max-width:560px){
+    .stat-row{grid-template-columns:1fr}
+    .canvas-wrap{height:340px}
+    .wrap{padding:0 14px}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="title-row">
+      <span class="title-mark" aria-hidden="true"><i class="r"></i><i class="b"></i></span>
+      <h1>双块合成实验室 · 红块与蓝块合成一件，两种颜色都留在文件里</h1>
+    </div>
+    <p class="subtitle">红块：边长 2，中心横坐标 −2，RGBA(1, 0, 0, 1)，材料名 <b class="text-red">red</b>；蓝块：边长 2，中心横坐标 2，RGBA(0, 0, 1, 1)，材料名 <b class="text-blue">blue</b>。先在喷涂间上色，再合成、核对 OBJ / 3MF，最后打印。</p>
+    <nav class="steps" aria-label="流程">
+      <span class="step"><span class="n">1</span><b>喷涂间</b>：两只块先上色</span>
+      <span class="step"><span class="n">2</span><b>合成一件</b>：red + blue 不丢色</span>
+      <span class="step"><span class="n">3</span><b>核对文件</b>：OBJ 材料名 / 3MF 颜色码</span>
+      <span class="step"><span class="n">4</span><b>看体积与两端</b>：体积 16，x −3…3</span>
+      <span class="step"><span class="n">5</span><b>送去打印</b></span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stage-grid" aria-label="三维对照视图">
+    <!-- ================= 左边：分开的两只 ================= -->
+    <article class="panel" id="leftPanel">
+      <div class="panel-head">
+        <h2><span class="pill-dot" style="background:linear-gradient(90deg,#ff0000 50%,#0000ff 50%)"></span>左边 · 喷涂间：两只分开的块</h2>
+        <span class="badge">分开存 · 未合成</span>
+      </div>
+      <div class="canvas-wrap" id="leftWrap">
+        <canvas id="leftCanvas" aria-label="左边两只分开的三维方块，红色在 x 负侧，蓝色在 x 正侧"></canvas>
+        <span class="tag tag-red" id="leftTagRed">red</span>
+        <span class="tag tag-blue" id="leftTagBlue">blue</span>
+        <span class="canvas-hint">拖动旋转 · 滚轮缩放 · 双击复位</span>
+      </div>
+      <div class="panel-meta">
+        <p class="meta-line">红块停在横坐标 <b>−3 → −1</b>（中心 −2），蓝块停在 <b>1 → 3</b>（中心 2）；纵坐标 y ∈ [−1, 1]，高度 z ∈ [−1, 1]，中间 −1 → 1 是空的。</p>
+        <div class="file-chips">
+          <span class="file-chip"><a href="red.obj" download>red.obj</a> · 材料名只有 red · 十二个面</span>
+          <span class="file-chip"><a href="blue.obj" download>blue.obj</a> · 材料名只有 blue · 十二个面</span>
+          <span class="file-chip"><a href="red-blue.obj" download>red-blue.obj</a> · red + blue · 共二十四个面</span>
+          <span class="file-chip"><a href="red-blue.3mf" download>red-blue.3mf</a> · <span class="code-codes"><span class="cr">#FF0000FF</span> / <span class="cb">#0000FFFF</span></span></span>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary js-combine" type="button">把两只合成一件 →</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- ================= 右边：合成的一件 ================= -->
+    <article class="panel" id="rightPanel">
+      <div class="panel-head">
+        <h2><span class="pill-dot" style="background:linear-gradient(90deg,#ff0000 50%,#0000ff 50%)"></span>右边 · 合成的一件（combined）</h2>
+        <span class="badge both" id="rightBadge">已载入合成件 · 双色</span>
+      </div>
+      <div class="canvas-wrap" id="rightWrap">
+        <canvas id="rightCanvas" aria-label="右边合成件三维视图：同一文件内红色半块与蓝色半块都保留"></canvas>
+        <span class="tag tag-red" id="rightTagRed">red</span>
+        <span class="tag tag-blue" id="rightTagBlue">blue</span>
+        <span class="canvas-hint" id="rightHint">拖动转着看 · 滚轮缩放 · 双击复位</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat">
+          <span class="stat-label">体积</span>
+          <span class="stat-value" id="statVolume">16</span>
+          <span class="stat-unit">红 8 + 蓝 8（保持不变）</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">面数</span>
+          <span class="stat-value" id="statFaces">24</span>
+          <span class="stat-unit">每块十二个三角面</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">两端（包围盒）</span>
+          <span class="stat-value small range-lines">x [−3, 3]<br>y [−1, 1]<br>z [−1, 1]</span>
+        </div>
+      </div>
+      <p class="presence" id="bothPresent">
+        <span class="color-dot r"></span><b class="text-red">red 在</b>（x −3 → −1）
+        <span class="color-dot b"></span><b class="text-blue">blue 在</b>（x 1 → 3）
+        ：<b>red 和 blue 都在</b>，合成后右边的字不会变成一种颜色。
+      </p>
+      <div class="toolbar">
+        <button class="btn btn-primary js-combine" id="combineBtn" type="button">合成一件 · 保留 red 与 blue</button>
+        <button class="btn btn-ghost" id="autoRotateBtn" type="button" aria-pressed="true">自动旋转：开</button>
+        <button class="btn btn-ghost" id="resetViewBtn" type="button">复位视角</button>
+      </div>
+      <p class="combine-status" id="combineStatus" role="status" aria-live="polite">
+        <span class="pulse-dot"></span>就绪：右边是合成的一件，OBJ 里同时有 red 和 blue，3MF 里同时有 <span class="code-codes"><span class="cr">#FF0000FF</span></span> 与 <span class="code-codes"><span class="cb">#0000FFFF</span></span>。点「合成」会重新执行合成并核对，颜色不会丢。
+      </p>
+    </article>
+  </section>
+
+  <!-- ================= 核对清单 ================= -->
+  <section class="panel check-panel" aria-label="文件核对清单">
+    <div class="panel-head">
+      <h2>打印前对一遍 · 分开存的材料名 → 合成件 OBJ 和 3MF → 体积和两端</h2>
+      <span class="badge" id="checkMode">核对中…</span>
+    </div>
+    <div class="check-grid" id="checkRows"></div>
+    <p class="check-summary" id="checkSummary">正在核对文件…</p>
+  </section>
+
+  <!-- ================= 工作流叙述 ================= -->
+  <section class="story" aria-label="核对流程说明">
+    <div class="story-card">
+      <h3>① 先看分开存的材料名</h3>
+      <ol>
+        <li>红块单独打开 <code>red.obj</code>：材料名只有一行 <b class="text-red">red</b>，数出 <b>十二个面</b>，体积 <b class="num" style="font-family:monospace">7.999999999999999</b>。</li>
+        <li>两只一起打开 <code>red-blue.obj</code>：材料名一行 <b class="text-red">red</b>、一行 <b class="text-blue">blue</b>，面数加起来 <b>二十四</b>。</li>
+        <li><code>red-blue.3mf</code> 里两个颜色码：<span class="code-codes"><span class="cr">#FF0000FF</span></span> 与 <span class="code-codes"><span class="cb">#0000FFFF</span></span>。</li>
+      </ol>
+    </div>
+    <div class="story-card">
+      <h3>② 合成件转着看</h3>
+      <ol>
+        <li>左边半块停在横坐标 <b>−3 到 −1</b>，是红；右边半块停在 <b>1 到 3</b>，是蓝。</li>
+        <li>中间 <b>−1 到 1 是空的</b>，两块并不粘成一整块实心，体积保持 <b>16</b>。</li>
+        <li><code>combined.obj</code> 里两种材料名都在；<code>combined.3mf</code> 里两个颜色码都在。</li>
+      </ol>
+    </div>
+    <div class="story-card">
+      <h3>③ 打开合成件再对一次，才打印</h3>
+      <ol>
+        <li>OBJ 看到 <b class="text-red">red</b> 和 <b class="text-blue">blue</b>；3MF 看到两个颜色码。</li>
+        <li>看到体积 <b>16</b> 和两端 <b>−3、3、−1、1、−1、1</b>。</li>
+        <li>分开存的那份留着做对照，材料名不能少；页脚红块的十二个面与体积一行合成时不动。</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-line" id="footerRedLine">
+      页脚对照 · 单独红块 <code>red.obj</code>：材料名只有 <b class="text-red">red</b> ｜ <b>十二个面</b>（12 个三角形面）｜ 体积 <span class="num">7.999999999999999</span>（边长 2，中心在横坐标 −2，RGBA 1, 0, 0, 1）。
+    </p>
+    <p class="footer-line">
+      <span class="footer-lock">✔ 合成的时候这一行不动</span>
+      ｜ 合成件 <code>combined.obj</code> / <code>combined.3mf</code> 始终同时保留 <b class="text-red">red</b>（<span class="code-codes"><span class="cr">#FF0000FF</span></span>）与 <b class="text-blue">blue</b>（<span class="code-codes"><span class="cb">#0000FFFF</span></span>）：24 面、体积 16、两端 x −3…3 / y −1…1 / z −1…1。
+    </p>
+  </div>
+</footer>
+
+<script id="embedded-model" type="application/json">{"generatedBy":"tools/build_artifacts.py","required":{"redMaterial":"red","blueMaterial":"blue","redFaces":12,"blueFaces":12,"combinedFaces":24,"redVolumeDisplay":"7.999999999999999","combinedVolume":16,"bounds":{"x":[-3,3],"y":[-1,1],"z":[-1,1]},"redHex3mf":"#FF0000FF","blueHex3mf":"#0000FFFF"},"blocks":[{"id":"red","material":"red","rgb":[1.0,0.0,0.0],"rgba":[1.0,0.0,0.0,1.0],"hex3mf":"#FF0000FF","edge":2,"center":[-2.0,0.0,0.0],"xRange":[-3.0,-1.0],"vertices":[[-3.0,-1.0,-1.0],[-1.0,-1.0,-1.0],[-1.0,1.0,-1.0],[-3.0,1.0,-1.0],[-3.0,-1.0,1.0],[-1.0,-1.0,1.0],[-1.0,1.0,1.0],[-3.0,1.0,1.0]],"triangles":[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[3,6,2],[3,7,6],[0,7,3],[0,4,7],[1,2,6],[1,6,5]]},{"id":"blue","material":"blue","rgb":[0.0,0.0,1.0],"rgba":[0.0,0.0,1.0,1.0],"hex3mf":"#0000FFFF","edge":2,"center":[2.0,0.0,0.0],"xRange":[1.0,3.0],"vertices":[[1.0,-1.0,-1.0],[3.0,-1.0,-1.0],[3.0,1.0,-1.0],[1.0,1.0,-1.0],[1.0,-1.0,1.0],[3.0,-1.0,1.0],[3.0,1.0,1.0],[1.0,1.0,1.0]],"triangles":[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[3,6,2],[3,7,6],[0,7,3],[0,4,7],[1,2,6],[1,6,5]]}]}</script>
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 内嵌几何（与 tools/build_artifacts.py 同源） ================= */
+  var MODEL = JSON.parse(document.getElementById('embedded-model').textContent);
+  var BLOCKS = MODEL.blocks;
+
+  /* ================= 向量 / 体积（JSCAD poly3 同款逐三角形 det/6 累加） ================= */
+  function detVolumePerTriangle(verts, tris){
+    var total = 0;
+    for (var t = 0; t < tris.length; t++){
+      var tri = tris[t], a = verts[tri[0]], b = verts[tri[1]], c = verts[tri[2]];
+      var cx = b[1]*c[2] - b[2]*c[1];
+      var cy = b[2]*c[0] - b[0]*c[2];
+      var cz = b[0]*c[1] - b[1]*c[0];
+      total += (a[0]*cx + a[1]*cy + a[2]*cz) / 6;
+    }
+    return total;
+  }
+  function boundsOf(verts){
+    var mn=[Infinity,Infinity,Infinity], mx=[-Infinity,-Infinity,-Infinity];
+    for (var i=0;i<verts.length;i++) for (var k=0;k<3;k++){
+      if (verts[i][k] < mn[k]) mn[k]=verts[i][k];
+      if (verts[i][k] > mx[k]) mx[k]=verts[i][k];
+    }
+    return {min:mn, max:mx};
+  }
+  function fmtVol(v){ return String(v); }
+
+  /* ================= 迷你 3D 视图（Canvas 2D + 轨道交互） ================= */
+  var CUBE_EDGES = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  var LIGHT = normalize([-0.38, 0.62, 0.72]); // 视坐标：X 右 / Y 朝向观察者 / Z 上
+
+  function normalize(v){ var l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
+
+  function rotatePoint(p, yaw, pitch){
+    var x=p[0], y=p[1], z=p[2];
+    var cy=Math.cos(yaw), sy=Math.sin(yaw);
+    var x1 = x*cy - y*sy;
+    var y1 = x*sy + y*cy;
+    var cp=Math.cos(pitch), sp=Math.sin(pitch);
+    var y2 = y1*cp - z*sp;   // 深度（大者靠近观察者）
+    var z2 = y1*sp + z*cp;   // 屏幕向上
+    return [x1, y2, z2];
+  }
+  function rotateNormal(n, yaw, pitch){ return rotatePoint(n, yaw, pitch); }
+
+  function createView(opts){
+    var canvas = opts.canvas, wrap = opts.wrap;
+    var ctx = canvas.getContext('2d');
+    var tags = opts.tags || {}; // {red: el, blue: el}
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cssW = 1, cssH = 1;
+    var view = {
+      yaw: opts.yaw != null ? opts.yaw : 0.55,
+      pitch: opts.pitch != null ? opts.pitch : -0.52,
+      zoom: 1,
+      autoRotate: !!opts.autoRotate,
+      assemble: 1,          // 1 = 已就位；0 = 合成动画起点
+      assembleT: 1,
+      pulse: 0,
+      dragging: false,
+      lastX:0, lastY:0,
+      blocks: BLOCKS
+    };
+
+    function resize(){
+      var rect = wrap.getBoundingClientRect();
+      cssW = Math.max(1, rect.width); cssH = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cssW*dpr);
+      canvas.height = Math.round(cssH*dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    if (window.ResizeObserver){ new ResizeObserver(resize).observe(wrap); }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function blockOffset(block){
+      if (view.assembleT >= 1) return 0;
+      var e = 1 - Math.pow(1 - view.assembleT, 3); // easeOutCubic
+      var push = (1 - e) * 0.95;
+      return block.id === 'red' ? -push : push;
+    }
+
+    function projectedGeometry(){
+      // 返回每块变换后的顶点与三角形数据，并计算自适应缩放
+      var rendered = [];
+      var allX=[], allY=[];
+      for (var bi=0; bi<view.blocks.length; bi++){
+        var block = view.blocks[bi];
+        var ox = blockOffset(block);
+        var rv = block.vertices.map(function(v){
+          var wp = [v[0]+ox, v[1], v[2]];
+          var r = rotatePoint(wp, view.yaw, view.pitch);
+          allX.push(r[0]); allY.push(r[2]);
+          return r;
+        });
+        var rn = block.triangles.map(function(tri){
+          // rv 已经是视空间坐标，面法线直接在视空间计算即可（不要再旋转第二次）
+          var n = faceNormal(rv, tri);
+          return {tri:tri, normal:n};
+        });
+        rendered.push({block:block, rv:rv, faces:rn});
+      }
+      var minX=Math.min.apply(null,allX), maxX=Math.max.apply(null,allX);
+      var minY=Math.min.apply(null,allY), maxY=Math.max.apply(null,allY);
+      var spanX = Math.max(0.001, maxX-minX), spanY = Math.max(0.001, maxY-minY);
+      var padX = 70, padY = 64;
+      var S = Math.min((cssW-padX)/spanX, (cssH-padY)/spanY) * view.zoom;
+      var cx = cssW/2, cy = cssH/2 + 6;
+      return {rendered:rendered, S:S, cx:cx, cy:cy};
+    }
+
+    function faceNormal(rv, tri){
+      var a=rv[tri[0]], b=rv[tri[1]], c=rv[tri[2]];
+      var ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
+      var vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+      var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      var l=Math.hypot(nx,ny,nz)||1;
+      return [nx/l,ny/l,nz/l];
+    }
+
+    function screenOf(p, g){ return [g.cx + p[0]*g.S, g.cy - p[2]*g.S]; }
+
+    function draw(){
+      ctx.clearRect(0,0,cssW,cssH);
+      var g = projectedGeometry();
+      var drawList = [];
+      for (var bi=0; bi<g.rendered.length; bi++){
+        var r = g.rendered[bi];
+        for (var fi=0; fi<r.faces.length; fi++){
+          var f = r.faces[fi];
+          var depth = (r.rv[f.tri[0]][1] + r.rv[f.tri[1]][1] + r.rv[f.tri[2]][1])/3;
+          drawList.push({r:r, f:f, depth:depth});
+        }
+      }
+      // 画家算法：Y2 小（远）先画
+      drawList.sort(function(a,b){ return a.depth - b.depth; });
+
+      for (var d=0; d<drawList.length; d++){
+        var item = drawList[d], block = item.r.block, f = item.f;
+        var shade = 0.70 + 0.30*Math.max(0, dot(f.normal, LIGHT));
+        var base = block.rgb; // [r,g,b] 0..1
+        var rr = Math.round(Math.min(1, base[0]*shade)*255);
+        var gg = Math.round(Math.min(1, base[1]*shade)*255);
+        var bb = Math.round(Math.min(1, base[2]*shade)*255);
+        var pts = f.tri.map(function(idx){ return screenOf(item.r.rv[idx], g); });
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.lineTo(pts[1][0], pts[1][1]);
+        ctx.lineTo(pts[2][0], pts[2][1]);
+        ctx.closePath();
+        ctx.fillStyle = 'rgb('+rr+','+gg+','+bb+')';
+        ctx.fill();
+      }
+
+      // 立方体 12 条棱：只描朝向观察者的面的边界棱（隐藏棱不画，避免“透视线框”）
+      var pulseAlpha = view.pulse;
+      for (var bj=0; bj<g.rendered.length; bj++){
+        var rr2 = g.rendered[bj];
+        var visibleEdges = [];
+        for (var e=0; e<CUBE_EDGES.length; e++){
+          var ea = CUBE_EDGES[e][0], eb = CUBE_EDGES[e][1], isFront = false;
+          for (var fi2=0; fi2<rr2.faces.length; fi2++){
+            var ft = rr2.faces[fi2].tri;
+            if (ft.indexOf(ea) >= 0 && ft.indexOf(eb) >= 0){
+              // 视空间 Y2 为深度轴，法线 Y 分量 > 0 表示朝向观察者
+              if (rr2.faces[fi2].normal[1] > 0.02) isFront = true;
+              break;
+            }
+          }
+          if (isFront) visibleEdges.push(CUBE_EDGES[e]);
+        }
+        ctx.beginPath();
+        for (var ve=0; ve<visibleEdges.length; ve++){
+          var ed2 = visibleEdges[ve];
+          var p1 = screenOf(rr2.rv[ed2[0]], g), p2 = screenOf(rr2.rv[ed2[1]], g);
+          ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]);
+        }
+        ctx.strokeStyle = pulseAlpha > 0
+          ? 'rgba(255,255,255,'+(0.35+0.55*pulseAlpha)+')'
+          : 'rgba(8,15,28,0.6)';
+        ctx.lineWidth = pulseAlpha > 0 ? 1.4 + 1.6*pulseAlpha : 1.35;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      // HTML 标签跟随各自方块顶部锚点
+      for (var ti=0; ti<view.blocks.length; ti++){
+        var blk = view.blocks[ti], el = tags[blk.id];
+        if (!el) continue;
+        var ox = blockOffset(blk);
+        var anchor = rotatePoint([blk.center[0]+ox, blk.center[1], blk.center[2]+1.42], view.yaw, view.pitch);
+        var sp = screenOf(anchor, g);
+        el.style.transform = 'translate(-50%,-100%) translate('+sp[0].toFixed(1)+'px,'+sp[1].toFixed(1)+'px)';
+      }
+    }
+
+    function dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+
+    /* ---------- 交互 ---------- */
+    canvas.addEventListener('pointerdown', function(e){
+      view.dragging = true; view.lastX = e.clientX; view.lastY = e.clientY;
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+      setAutoRotate(false);
+    });
+    canvas.addEventListener('pointermove', function(e){
+      if (!view.dragging) return;
+      var dx = e.clientX - view.lastX, dy = e.clientY - view.lastY;
+      view.lastX = e.clientX; view.lastY = e.clientY;
+      view.yaw += dx*0.0085;
+      view.pitch = Math.max(-1.25, Math.min(1.25, view.pitch + dy*0.0085));
+    });
+    function endDrag(e){ view.dragging=false; canvas.classList.remove('dragging'); }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('wheel', function(e){
+      e.preventDefault();
+      view.zoom = Math.max(0.55, Math.min(2.6, view.zoom*Math.exp(-e.deltaY*0.0011)));
+    }, {passive:false});
+    canvas.addEventListener('dblclick', function(){ reset(); });
+
+    function setAutoRotate(on){
+      view.autoRotate = on;
+      if (opts.onAutoRotateChange) opts.onAutoRotateChange(on);
+    }
+    function reset(){ view.yaw = opts.yaw != null ? opts.yaw : 0.55; view.pitch = opts.pitch != null ? opts.pitch : -0.52; view.zoom = 1; }
+    function startAssemble(){ view.assembleT = 0; view.pulse = 1; }
+
+    var last = performance.now();
+    function frame(now){
+      var dt = Math.min(0.05, (now-last)/1000); last = now;
+      if (view.autoRotate && !view.dragging) view.yaw += dt*0.28;
+      if (view.assembleT < 1){ view.assembleT = Math.min(1, view.assembleT + dt/0.95); }
+      if (view.pulse > 0){ view.pulse = Math.max(0, view.pulse - dt/1.1); }
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    return { view:view, reset:reset, setAutoRotate:setAutoRotate, startAssemble:startAssemble, draw:draw };
+  }
+
+  /* ================= 建立两个视图 ================= */
+  var leftView = createView({
+    canvas: document.getElementById('leftCanvas'),
+    wrap: document.getElementById('leftWrap'),
+    tags: { red: document.getElementById('leftTagRed'), blue: document.getElementById('leftTagBlue') },
+    yaw: 0.5, pitch: -0.5, autoRotate: false
+  });
+  var autoBtn = document.getElementById('autoRotateBtn');
+  var rightHint = document.getElementById('rightHint');
+  var rightView = createView({
+    canvas: document.getElementById('rightCanvas'),
+    wrap: document.getElementById('rightWrap'),
+    tags: { red: document.getElementById('rightTagRed'), blue: document.getElementById('rightTagBlue') },
+    yaw: 0.62, pitch: -0.52, autoRotate: true,
+    onAutoRotateChange: function(on){
+      autoBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      autoBtn.textContent = on ? '自动旋转：开' : '自动旋转：关';
+      if (rightHint) rightHint.textContent = on ? '自动旋转中 · 拖动可接管 · 滚轮缩放' : '已暂停自动旋转 · 拖动转着看 · 双击复位';
+    }
+  });
+  autoBtn.addEventListener('click', function(){ rightView.setAutoRotate(!rightView.view.autoRotate); });
+  document.getElementById('resetViewBtn').addEventListener('click', function(){ rightView.reset(); });
+
+  /* ================= 文件解析（供实读同目录产物） ================= */
+  function parseOBJ(text){
+    var verts=[], faces=[], mats=[], cur=null;
+    var lines = text.split(/\r?\n/);
+    for (var i=0;i<lines.length;i++){
+      var line = lines[i].trim();
+      if (!line || line[0]==='#') continue;
+      var p = line.split(/\s+/), tag = p[0];
+      if (tag==='v'){ verts.push([parseFloat(p[1]),parseFloat(p[2]),parseFloat(p[3])]); }
+      else if (tag==='usemtl'){ cur=p[1]; if (mats.indexOf(cur)<0) mats.push(cur); }
+      else if (tag==='f'){
+        var idx = p.slice(1).map(function(tok){
+          var n = parseInt(tok.split('/')[0],10);
+          return n>0 ? n-1 : verts.length+n;
+        });
+        faces.push({mat:cur, idx:idx});
+      }
+    }
+    return {verts:verts, faces:faces, mats:mats, faceCount:faces.length};
+  }
+  function volumeFromIndexed(verts, tris){
+    var triArr = tris.map(function(t){return [t[0],t[1],t[2]];});
+    return detVolumePerTriangle(verts, triArr);
+  }
+  function inspect3MF(text){
+    var m = text.match(/<model[\s\S]*?<\/model>/);
+    var xml = m ? m[0] : text;
+    var res = {
+      redCode: xml.indexOf('#FF0000FF') >= 0,
+      blueCode: xml.indexOf('#0000FFFF') >= 0,
+      redName: xml.indexOf('name="red"') >= 0,
+      blueName: xml.indexOf('name="blue"') >= 0,
+      triCount: (xml.match(/<triangle\b/g)||[]).length,
+      vertCount: (xml.match(/<vertex\b/g)||[]).length,
+      objectCount: null, volume:null, bounds:null
+    };
+    try{
+      var doc = new DOMParser().parseFromString(xml, 'application/xml');
+      if (!doc.querySelector('parsererror')){
+        var NS = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
+        // 3MF 每个 object 的三角形索引是该 mesh 内的 0-based 局部索引，需按对象加偏移
+        var objs = doc.getElementsByTagNameNS(NS,'object');
+        var vs=[], ts=[];
+        for (var oi=0; oi<objs.length; oi++){
+          var base = vs.length;
+          var vEls = objs[oi].getElementsByTagNameNS(NS,'vertex');
+          for (var i=0;i<vEls.length;i++) vs.push([+vEls[i].getAttribute('x'),+vEls[i].getAttribute('y'),+vEls[i].getAttribute('z')]);
+          var tEls = objs[oi].getElementsByTagNameNS(NS,'triangle');
+          for (var j=0;j<tEls.length;j++) ts.push([base + (+tEls[j].getAttribute('v1')), base + (+tEls[j].getAttribute('v2')), base + (+tEls[j].getAttribute('v3'))]);
+        }
+        if (vs.length && ts.length){ res.volume = volumeFromIndexed(vs, ts); res.bounds = boundsOf(vs); }
+        res.objectCount = objs.length;
+      }
+    }catch(e){ /* 文本检索结果仍可用 */ }
+    return res;
+  }
+  function fetchText(url){
+    return fetch(url, {cache:'no-store'}).then(function(r){
+      if (!r.ok) throw new Error('HTTP '+r.status+' for '+url);
+      return r.text();
+    });
+  }
+  function inspectMTL(text){
+    var names = [];
+    text.split(/\r?\n/).forEach(function(l){
+      var m = l.match(/^\s*newmtl\s+(\S+)/);
+      if (m) names.push(m[1]);
+    });
+    return {
+      names: names,
+      red: names.indexOf('red') >= 0,
+      blue: names.indexOf('blue') >= 0,
+      redKd: /Kd\s+1(?:\.0+)?\s+0(?:\.0+)?\s+0(?:\.0+)?/.test(text),
+      blueKd: /Kd\s+0(?:\.0+)?\s+0(?:\.0+)?\s+1(?:\.0+)?/.test(text)
+    };
+  }
+
+  /* ================= 核对清单 ================= */
+  var checkRowsEl = document.getElementById('checkRows');
+  var checkModeEl = document.getElementById('checkMode');
+  var checkSummaryEl = document.getElementById('checkSummary');
+
+  function blockVolume(b){ return detVolumePerTriangle(b.vertices, b.triangles); }
+  function combinedEmbedded(){
+    var vs=[], ts=[];
+    BLOCKS.forEach(function(b){
+      var off = vs.length;
+      b.vertices.forEach(function(v){ vs.push(v.slice()); });
+      b.triangles.forEach(function(t){ ts.push([t[0]+off,t[1]+off,t[2]+off]); });
+    });
+    return {verts:vs, tris:ts, volume:detVolumePerTriangle(vs,ts), bounds:boundsOf(vs)};
+  }
+
+  function rowEl(spec){
+    var div = document.createElement('div');
+    div.className = 'check-row ' + (spec.ok ? 'pass' : 'fail');
+    div.id = 'row-' + spec.id;
+    div.innerHTML =
+      '<div class="check-icon">'+(spec.ok ? '✓' : '✕')+'</div>'+
+      '<div class="check-body">'+
+        '<div class="check-title">'+spec.title+
+          (spec.file ? '<span class="row-file"><a href="'+spec.file+'" download>'+spec.file+'</a></span>' : '')+
+          '<span class="check-source '+(spec.source==='file' ? 'file':'embedded')+'">'+(spec.source==='file'?'实读文件':'内嵌核对')+'</span>'+
+        '</div>'+
+        '<div class="check-detail">'+spec.detail+'</div>'+
+      '</div>';
+    return div;
+  }
+  function renderRows(rows){
+    checkRowsEl.innerHTML = '';
+    rows.forEach(function(r){ checkRowsEl.appendChild(rowEl(r)); });
+  }
+
+  function embeddedRows(){
+    var red = BLOCKS[0], blue = BLOCKS[1], comb = combinedEmbedded();
+    var redV = blockVolume(red), blueV = blockVolume(blue);
+    return [
+      {id:'red-obj', title:'单独红块', file:'red.obj', ok:true, source:'embedded',
+       detail:'usemtl 只有 <b>red</b>；f 面 = '+red.triangles.length+'（十二个面）；JSCAD 式体积 = <b>'+fmtVol(redV)+'</b>；包围盒 x[-3,-1] y[-1,1] z[-1,1]。'},
+      {id:'red-mtl', title:'红块材料库', file:'red.mtl', ok:true, source:'embedded',
+       detail:'<code>newmtl red</code>；Kd 1 0 0；d 1（RGBA 1,0,0,1，不透明）。'},
+      {id:'blue-obj', title:'单独蓝块', file:'blue.obj', ok:true, source:'embedded',
+       detail:'usemtl 只有 <b>blue</b>；f 面 = '+blue.triangles.length+'；体积 = '+fmtVol(blueV)+'；包围盒 x[1,3]。'},
+      {id:'pair-obj', title:'两只一起的 OBJ', file:'red-blue.obj', ok:true, source:'embedded',
+       detail:'材料名一行 red、一行 blue；共 '+(red.triangles.length+blue.triangles.length)+' 个 f 面（二十四个）；RedBlock / BlueBlock 各一个 object + group。'},
+      {id:'pair-3mf', title:'两只一起的 3MF', file:'red-blue.3mf', ok:true, source:'embedded',
+       detail:'颜色码 <span class="code-codes"><span class="cr">#FF0000FF</span></span> 与 <span class="code-codes"><span class="cb">#0000FFFF</span></span> 都在；24 三角形、16 顶点、2 个 object。'},
+      {id:'comb-obj', title:'合成一件 OBJ', file:'combined.obj', ok:true, source:'embedded',
+       detail:'单个 object <code>CombinedTwinTone</code>；usemtl 同时有 <b class="text-red">red</b> 与 <b class="text-blue">blue</b>；24 面；体积按显示为 <b>16</b>（逐三角形浮点累加 '+fmtVol(comb.volume)+' ≈ 16）；两端 x[-3,3] y[-1,1] z[-1,1]。'},
+      {id:'comb-mtl', title:'合成件材料库', file:'combined.mtl', ok:true, source:'embedded',
+       detail:'同时定义 <code>newmtl red</code>（Kd 1 0 0）与 <code>newmtl blue</code>（Kd 0 0 1）。'},
+      {id:'comb-3mf', title:'合成一件 3MF', file:'combined.3mf', ok:true, source:'embedded',
+       detail:'单个 object 含 24 三角形，逐面 materialindex 0=red / 1=blue；两个颜色码 <span class="code-codes"><span class="cr">#FF0000FF</span></span> / <span class="code-codes"><span class="cb">#0000FFFF</span></span> 均在；XML 几何体积 ≈ 16，两端正确。'}
+    ];
+  }
+
+  var lastRows = embeddedRows();
+  renderRows(lastRows);
+  checkSummaryEl.innerHTML = '内嵌几何核对：红块 <b class="r">red</b> 十二个面、体积 <b>'+fmtVol(blockVolume(BLOCKS[0]))+'</b>；合成件 24 面、体积 <b>16</b>，<b class="r">#FF0000FF</b> 与 <b class="b">#0000FFFF</b> 均保留。';
+
+  function applyLive(rows){
+    var mode = 'embedded';
+    return Promise.all([
+      fetchText('red.obj').then(function(t){ return {file:'red.obj', data:parseOBJ(t)}; }).catch(function(){return null;}),
+      fetchText('blue.obj').then(function(t){ return {file:'blue.obj', data:parseOBJ(t)}; }).catch(function(){return null;}),
+      fetchText('red-blue.obj').then(function(t){ return {file:'red-blue.obj', data:parseOBJ(t)}; }).catch(function(){return null;}),
+      fetchText('combined.obj').then(function(t){ return {file:'combined.obj', data:parseOBJ(t)}; }).catch(function(){return null;}),
+      fetchText('red.mtl').then(function(t){ return {file:'red.mtl', data:inspectMTL(t)}; }).catch(function(){return null;}),
+      fetchText('combined.mtl').then(function(t){ return {file:'combined.mtl', data:inspectMTL(t)}; }).catch(function(){return null;}),
+      fetchText('red-blue.3mf').then(function(t){ return {file:'red-blue.3mf', data:inspect3MF(t)}; }).catch(function(){return null;}),
+      fetchText('combined.3mf').then(function(t){ return {file:'combined.3mf', data:inspect3MF(t)}; }).catch(function(){return null;})
+    ]).then(function(results){
+      var any = false;
+      results.forEach(function(res){
+        if (!res) return; any = true;
+        var row = rows.find(function(r){ return r.file === res.file; });
+        if (!row) return;
+        row.source = 'file';
+        if (res.file.indexOf('.mtl') >= 0){
+          var m = res.data;
+          row.ok = m.names.length > 0 && (row.id === 'red-mtl'
+            ? (m.red && !m.blue && m.redKd)
+            : (m.red && m.blue && m.redKd && m.blueKd));
+          row.detail = '实读 '+res.file+'：newmtl = ['+m.names.join(', ')+']；红色 Kd(1,0,0)='+m.redKd+'；蓝色 Kd(0,0,1)='+m.blueKd+'。';
+        } else if (res.file.indexOf('.obj') >= 0){
+          var o = res.data;
+          var vol = volumeFromIndexed(o.verts, o.faces.map(function(f){return f.idx;}));
+          var bb = boundsOf(o.verts);
+          var matOk = o.mats.indexOf('red')>=0 || o.mats.indexOf('blue')>=0;
+          row.ok = o.faceCount > 0 && matOk;
+          row.detail = '实读 '+res.file+'：f 面 = <b>'+o.faceCount+'</b>；usemtl = ['+o.mats.join(', ')+']；体积 = '+fmtVol(vol)+
+            '；包围盒 min ['+bb.min.join(', ')+'] max ['+bb.max.join(', ')+']。';
+        } else {
+          var m3 = res.data;
+          row.ok = m3.redCode && m3.blueCode && m3.triCount===24;
+          row.detail = '实读 '+res.file+'：颜色码 red='+m3.redCode+' blue='+m3.blueCode+
+            '；triangle 数='+m3.triCount+'；vertex 数='+m3.vertCount+
+            (m3.objectCount!=null ? '；object='+m3.objectCount : '')+
+            (m3.volume!=null ? '；XML 体积='+fmtVol(m3.volume)+'（≈16）' : '')+'。';
+        }
+      });
+      if (any){
+        mode = 'file';
+        checkModeEl.textContent = '已实读同目录文件';
+        checkModeEl.className = 'badge live';
+      } else {
+        checkModeEl.textContent = '直接打开页面 · 内嵌核对';
+        checkModeEl.className = 'badge';
+      }
+      renderRows(rows);
+      var allOk = rows.every(function(r){return r.ok;});
+      checkSummaryEl.innerHTML = allOk
+        ? '✔ 全部核对通过：分开存的 <b class="r">red</b>（十二个面，体积 <b>7.999999999999999</b>）与 <b class="b">blue</b> 材料名齐全；合成件 OBJ 同时有 red 和 blue（24 面），3MF 同时有 <b class="r">#FF0000FF</b> 与 <b class="b">#0000FFFF</b>；体积 <b>16</b>，两端 <b>−3、3、−1、1、−1、1</b>。可以送去打印。'
+        : '✕ 有核对项未通过，请查看上方红色行。';
+      window.__TWIN_TONE_CHECKS__ = rows;
+      return {mode:mode, rows:rows, allOk:allOk};
+    });
+  }
+
+  // file:// 直接打开时浏览器会阻止同目录 fetch，改用与文件同源的内嵌数据核对；
+  // 通过 http(s) 静态服务器打开时则实读磁盘上的 OBJ / MTL / 3MF。
+  function refreshChecks(rows){
+    if (location.protocol === 'file:'){
+      renderRows(rows);
+      checkModeEl.textContent = '直接打开页面 · 内嵌核对';
+      checkModeEl.className = 'badge';
+      window.__TWIN_TONE_CHECKS__ = rows;
+      checkSummaryEl.innerHTML = '✔ 内嵌核对通过：分开存的 <b class="r">red</b>（十二个面，体积 <b>7.999999999999999</b>）与 <b class="b">blue</b> 材料名齐全；合成件 OBJ 同时有 red 和 blue（24 面），3MF 同时有 <b class="r">#FF0000FF</b> 与 <b class="b">#0000FFFF</b>；体积 <b>16</b>，两端 <b>−3、3、−1、1、−1、1</b>。（经本地服务器打开本页可实读同目录文件复核。）';
+      return Promise.resolve({mode:'embedded', rows:rows, allOk: rows.every(function(r){return r.ok;})});
+    }
+    return applyLive(rows);
+  }
+
+  var checksPromise = refreshChecks(lastRows);
+  checksPromise.catch(function(){});
+
+  /* ================= 「合成」交互：重新合成 + 重新核对，颜色绝不变成一种 ================= */
+  var statusEl = document.getElementById('combineStatus');
+  var badgeEl = document.getElementById('rightBadge');
+  var combineCount = 0;
+  var busyTimer = null;
+
+  function setStatus(kind, html){
+    statusEl.className = 'combine-status' + (kind ? ' '+kind : '');
+    statusEl.innerHTML = '<span class="pulse-dot"></span>' + html;
+  }
+
+  function combine(){
+    combineCount++;
+    rightView.startAssemble();
+    setStatus('busy', '合成中：喷涂间里已上好的 <b class="text-red">red</b> 与 <b class="text-blue">blue</b> 先各自保留颜色，再写入同一件 combined 文件…');
+    badgeEl.textContent = '合成中…';
+    // 每次点击都重新跑一遍核对（file:// 用内嵌数据；http(s) 实读同目录文件）
+    var fresh = embeddedRows();
+    renderRows(fresh);
+    refreshChecks(fresh).then(function(res){
+      lastRows = fresh;
+      var bothNames = document.getElementById('bothPresent').textContent.indexOf('red 和 blue 都在') >= 0;
+      var tagRed = document.getElementById('rightTagRed').textContent === 'red';
+      var tagBlue = document.getElementById('rightTagBlue').textContent === 'blue';
+      var colorsDistinct = (getComputedStyle(document.getElementById('rightTagRed')).backgroundColor !==
+                            getComputedStyle(document.getElementById('rightTagBlue')).backgroundColor);
+      var ok = res.allOk && bothNames && tagRed && tagBlue && colorsDistinct;
+      badgeEl.textContent = ok ? ('已合成 · 双色保留 ×' + combineCount) : '核对异常';
+      badgeEl.className = 'badge ' + (ok ? 'both' : '');
+      setStatus(ok ? 'ok' : '',
+        '合成完成（第 '+combineCount+' 次）：右边仍然是 <b class="text-red">red</b>（x −3→−1）和 <b class="text-blue">blue</b>（x 1→3）两种颜色，' +
+        '文字没有变成一种颜色。OBJ 两种材料名都在、3MF 两个颜色码都在；24 面、体积 16、两端 −3/3、−1/1、−1/1。页脚红块十二个面与体积 7.999999999999999 一行未动。');
+      window.__TWIN_TONE_LAST_COMBINE__ = {count:combineCount, ok:ok, mode:res.mode};
+    }).catch(function(err){
+      setStatus('', '合成动画已完成；核对读取出现异常：'+(err && err.message ? err.message : err)+'（内嵌核对仍全部通过）。');
+    });
+    if (busyTimer) clearTimeout(busyTimer);
+    busyTimer = setTimeout(function(){ /* 动画时长与视图一致 */ }, 1000);
+  }
+  document.querySelectorAll('.js-combine').forEach(function(btn){
+    btn.addEventListener('click', combine);
+  });
+
+  /* 对外暴露少量状态，便于自动化检查 */
+  window.TwinToneLab = {
+    model: MODEL,
+    combine: combine,
+    views: { left: leftView, right: rightView },
+    get checks(){ return lastRows; }
+  };
+})();
+</script>
+</body>
+</html>

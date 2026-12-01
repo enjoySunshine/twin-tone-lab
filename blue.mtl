@@ -1,0 +1,9 @@
+# Wavefront MTL — standalone blue block
+# material name: blue; RGBA = (0, 0, 1, 1); opaque
+newmtl blue
+Ka 0 0 1
+Kd 0 0 1
+Ks 0.08 0.08 0.08
+d 1
+Tr 0
+illum 2

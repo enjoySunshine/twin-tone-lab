@@ -1,0 +1,50 @@
+# Wavefront OBJ — twin-tone-lab（两只分开存、一起打开）
+# Red block: edge 2, center x=-2, material red, 12 triangles.
+# Blue block: edge 2, center x=+2, material blue, 12 triangles.
+mtllib red-blue.mtl
+o RedBlock
+g RedBlock
+v -3 -1 -1
+v -1 -1 -1
+v -1 1 -1
+v -3 1 -1
+v -3 -1 1
+v -1 -1 1
+v -1 1 1
+v -3 1 1
+usemtl red
+f 1 3 2
+f 1 4 3
+f 5 6 7
+f 5 7 8
+f 1 2 6
+f 1 6 5
+f 4 7 3
+f 4 8 7
+f 1 8 4
+f 1 5 8
+f 2 3 7
+f 2 7 6
+o BlueBlock
+g BlueBlock
+v 1 -1 -1
+v 3 -1 -1
+v 3 1 -1
+v 1 1 -1
+v 1 -1 1
+v 3 -1 1
+v 3 1 1
+v 1 1 1
+usemtl blue
+f 9 11 10
+f 9 12 11
+f 13 14 15
+f 13 15 16
+f 9 10 14
+f 9 14 13
+f 12 15 11
+f 12 16 15
+f 9 16 12
+f 9 13 16
+f 10 11 15
+f 10 15 14

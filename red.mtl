@@ -1,0 +1,9 @@
+# Wavefront MTL — standalone red block
+# material name: red; RGBA = (1, 0, 0, 1); opaque
+newmtl red
+Ka 1 0 0
+Kd 1 0 0
+Ks 0.08 0.08 0.08
+d 1
+Tr 0
+illum 2

@@ -1,0 +1,17 @@
+# Wavefront MTL material library — twin-tone-lab
+# red block RGBA (1, 0, 0, 1); blue block RGBA (0, 0, 1, 1)
+newmtl red
+Ka 1 0 0
+Kd 1 0 0
+Ks 0.08 0.08 0.08
+d 1
+Tr 0
+illum 2
+
+newmtl blue
+Ka 0 0 1
+Kd 0 0 1
+Ks 0.08 0.08 0.08
+d 1
+Tr 0
+illum 2

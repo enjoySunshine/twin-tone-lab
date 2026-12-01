@@ -1,0 +1,85 @@
+{
+  "task": "twin-tone-lab: red+blue blocks keep both colors after combining",
+  "red_volume_footer": "7.999999999999999",
+  "blocks": [
+    {
+      "material": "red",
+      "rgba": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "hex3mf": "#FF0000FF",
+      "edge": 2,
+      "center": [
+        -2.0,
+        0.0,
+        0.0
+      ],
+      "x_range": [
+        -3.0,
+        -1.0
+      ],
+      "faces_triangles": 12,
+      "volume": 8.0
+    },
+    {
+      "material": "blue",
+      "rgba": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "hex3mf": "#0000FFFF",
+      "edge": 2,
+      "center": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "x_range": [
+        1.0,
+        3.0
+      ],
+      "faces_triangles": 12,
+      "volume": 8.0
+    }
+  ],
+  "combined": {
+    "faces": 24,
+    "volume": 16.0,
+    "bounds": {
+      "x": [
+        -3,
+        3
+      ],
+      "y": [
+        -1,
+        1
+      ],
+      "z": [
+        -1,
+        1
+      ]
+    },
+    "gap_x": [
+      -1,
+      1
+    ]
+  },
+  "artifacts": {
+    "red_obj": "red.obj",
+    "red_mtl": "red.mtl",
+    "blue_obj": "blue.obj",
+    "blue_mtl": "blue.mtl",
+    "pair_obj": "red-blue.obj",
+    "pair_mtl": "red-blue.mtl",
+    "pair_3mf": "red-blue.3mf",
+    "combined_obj": "combined.obj",
+    "combined_mtl": "combined.mtl",
+    "combined_3mf": "combined.3mf",
+    "page": "index.html"
+  }
+}
